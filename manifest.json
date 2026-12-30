@@ -1,0 +1,106 @@
+{
+  "id": "./",
+  "name": "Expense Tracker — Salary & Spending",
+  "short_name": "Expense Tracker",
+  "description": "Offline-ready Salary & Spending tracker with Bank/GPay & Credit Card wallets, Gmail alert auto-import, running-balance Excel ledger, and Android SMS share.",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait-primary",
+  "background_color": "#0f766e",
+  "theme_color": "#0f766e",
+  "categories": [
+    "finance",
+    "productivity",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Quick Add Expense",
+      "short_name": "Add Expense",
+      "description": "Type food 100 or lunch 250 card",
+      "url": "./?action=add",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Pay Credit Card Bill",
+      "short_name": "Pay Card",
+      "description": "Record bill transfer without double-counting",
+      "url": "./?action=paycard",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Sync Gmail Alerts",
+      "short_name": "Sync Gmail",
+      "description": "Pull parsed bank & card emails",
+      "url": "./?action=gmail",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Paste Bank SMS",
+      "short_name": "Paste SMS",
+      "description": "Parse HDFC/ICICI/SBI/UPI/Card alerts",
+      "url": "./?action=sms",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "share_target": {
+    "action": "./index.html",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
+}
