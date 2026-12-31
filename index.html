@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Expense Tracker v8.2</title>
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #0f766e;
+      --primary-light: #ccfbf1;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --amber: #d97706;
+      --amber-light: #fef3c7;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    header {
+      background: var(--card); padding: 14px 16px; display: flex;
+      align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 10px; background: var(--primary);
+      color: #fff; display: grid; place-items: center; font-weight: 800;
+    }
+    .cycle-bar {
+      margin: 12px 16px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 999px; padding: 8px 14px; display: flex; justify-content: space-between;
+      align-items: center; font-size: 0.92rem; font-weight: 600;
+    }
+    .cycle-bar button {
+      border: none; background: transparent; font-size: 1.1rem; color: var(--muted); cursor: pointer; padding: 2px 8px;
+    }
+    main { padding: 0 16px; display: none; }
+    main.active { display: block; }
+    .card {
+      background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 12px;
+      border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .label { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; color: var(--muted); text-transform: uppercase; }
+    .badge {
+      font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: var(--primary-light); color: var(--primary);
+    }
+    .badge.danger { background: var(--danger-light); color: var(--danger); }
+    .badge.amber { background: var(--amber-light); color: var(--amber); }
+    .big-num { font-size: 1.7rem; font-weight: 800; margin: 4px 0; }
+    .big-num.danger { color: var(--danger); }
+    .big-num.amber { color: var(--amber); }
+    .sub { font-size: 0.82rem; color: var(--muted); line-height: 1.35; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .btn {
+      border: none; border-radius: 10px; padding: 10px 14px; font-weight: 600;
+      font-size: 0.88rem; cursor: pointer; background: var(--primary); color: #fff;
+    }
+    .btn.outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn.soft { background: var(--primary-light); color: var(--primary); }
+    .btn.danger { background: var(--danger-light); color: var(--danger); }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 0.92rem; margin-top: 6px; margin-bottom: 10px; background: #fff;
+    }
+    label.field { font-size: 0.8rem; font-weight: 600; color: var(--muted); display: block; }
+    .toggle-row {
+      display: flex; justify-content: space-between; align-items: center; padding: 8px 0;
+      border-top: 1px solid var(--border); font-size: 0.88rem;
+    }
+    .tx-item {
+      display: flex; justify-content: space-between; align-items: center; padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .tx-item:last-child { border-bottom: none; }
+    .tx-title { font-weight: 600; font-size: 0.92rem; }
+    .tx-meta { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .tx-amt { font-weight: 700; font-size: 0.95rem; text-align: right; }
+    .tx-amt.income { color: var(--primary); }
+    .tx-amt.expense { color: var(--danger); }
+    .tx-amt.credit { color: var(--amber); }
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--card);
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 8px 0 10px; z-index: 30;
+    }
+    nav button {
+      border: none; background: transparent; color: var(--muted); font-size: 0.75rem;
+      font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+    }
+    nav button.active { color: var(--primary); }
+    .hint-box {
+      background: #f9fafb; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; font-family: monospace; font-size: 0.75rem; color: #374151;
+      word-break: break-word; line-height: 1.4;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none;
+      align-items: flex-end; justify-content: center; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); width: 100%; max-width: 520px; border-radius: 20px 20px 0 0;
+      padding: 18px 16px 24px; max-height: 85vh; overflow-y: auto;
+    }
+    .pill-bar { height: 6px; border-radius: 999px; background: #e5e7eb; overflow: hidden; margin-top: 8px; }
+    .pill-fill { height: 100%; background: var(--amber); width: 0%; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">₹</div>
+      <span>Expense Tracker <small style="color:var(--muted);font-weight:500;">v8.2</small></span>
+    </div>
+    <button class="btn soft" onclick="openAddModal()" style="padding:7px 12px;">+ Add</button>
+  </header>
+
+  <div class="cycle-bar">
+    <button onclick="shiftCycle(-1)">‹</button>
+    <span id="cycleLabel">31 Dec – 30 Jan</span>
+    <button onclick="shiftCycle(1)">›</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <main id="tab-dashboard" class="active">
+    <div class="card" style="border-top:3px solid var(--danger);">
+      <div class="card-top">
+        <span class="label">Total Spent</span>
+        <span class="badge danger" id="spentPctBadge">0% of salary</span>
+      </div>
+      <div class="big-num danger" id="totalSpentEl">₹0</div>
+      <div class="sub" id="totalSpentSub">Includes bank, cash & card expenses</div>
+    </div>
+
+    <div class="card" style="border-top:3px solid var(--primary);">
+      <div class="card-top">
+        <span class="label">Remaining Balance</span>
+        <span class="badge" id="savedPctBadge">100% saved</span>
+      </div>
+      <div class="big-num" id="remainingBalanceEl">₹0</div>
+      <div class="sub" id="safeDailySub">Bank + Cash only (separate from unbilled card spend)</div>
+    </div>
+
+    <div class="card">
+      <div class="card-top">
+        <span class="label">Bank / GPay</span>
+        <button class="btn outline" style="padding:4px 10px;font-size:0.75rem;" onclick="openOpeningModal()">Opening</button>
+      </div>
+      <div class="big-num" id="bankBalanceEl">₹0</div>
+      <div class="row-between sub">
+        <span id="billReserveEl">Bill Reserve (Billed): ₹0</span>
+        <strong id="freeBankEl" style="color:var(--primary);">Free: ₹0</strong>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-top">
+        <span class="label">Credit Cards Due</span>
+        <button class="btn soft" style="padding:4px 10px;font-size:0.75rem;" onclick="openPayBillModal()">Pay Bill</button>
+      </div>
+      <div class="big-num amber" id="cardDueEl">₹0</div>
+      <div class="sub" id="cardSplitSub">Billed ₹0 · Unbilled ₹0 · 0%</div>
+      <div class="pill-bar"><div class="pill-fill" id="cardBarFill"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-top">
+        <span class="label">Cash in Hand</span>
+        <button class="btn outline" style="padding:4px 10px;font-size:0.75rem;" onclick="openAtmModal()">ATM / Move</button>
+      </div>
+      <div class="big-num" id="cashBalanceEl">₹0</div>
+      <div class="sub" id="cashSub">Physical cash · Opening ₹0</div>
+    </div>
+  </main>
+
+  <!-- LEDGER -->
+  <main id="tab-ledger">
+    <div class="card">
+      <div class="row-between">
+        <span class="label">Transactions (This Cycle)</span>
+        <button class="btn soft" style="padding:4px 10px;font-size:0.75rem;" onclick="openSmsModal()">Paste SMS</button>
+      </div>
+      <div id="ledgerList" style="margin-top:8px;"></div>
+    </div>
+  </main>
+
+  <!-- BILLS -->
+  <main id="tab-bills">
+    <div class="card">
+      <div class="card-top">
+        <span class="label">Card Bill Summary</span>
+        <button class="btn soft" style="padding:4px 10px;font-size:0.75rem;" onclick="markAllBilled()">Mark Unbilled as Billed</button>
+      </div>
+      <div class="sub" style="margin-bottom:8px;">
+        Credit card spends stay separate from your Bank / GPay and Remaining Balance until you record a <strong>Pay Bill</strong> transfer.
+      </div>
+      <div id="cardTxList"></div>
+    </div>
+  </main>
+
+  <!-- SETTINGS -->
+  <main id="tab-settings">
+    <div class="card">
+      <div class="card-top"><span class="label">Gmail Auto-Import (Bank, GPay & Card Alerts)</span></div>
+      <div class="sub" id="lastSyncEl" style="margin-bottom:10px;">Last sync: Never</div>
+
+      <label class="field">Apps Script Web App URL (ends with /exec)</label>
+      <input type="text" id="gasUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+
+      <label class="field">Secret SYNC_TOKEN</label>
+      <input type="password" id="syncToken" placeholder="Paste token from Execution log" />
+
+      <div class="toggle-row">
+        <span>Auto-sync on open</span>
+        <input type="checkbox" id="autoSyncToggle" style="width:auto;margin:0;" onchange="saveSettings()" />
+      </div>
+      <div class="toggle-row">
+        <span>Count credit card spends in Remaining Balance</span>
+        <input type="checkbox" id="includeCardInRemToggle" style="width:auto;margin:0;" onchange="saveSettings(); renderAll();" />
+      </div>
+      <div class="sub" style="margin-bottom:8px;">Off by default so Remaining Balance tracks only Bank + Cash until you pay your card bill.</div>
+
+      <div class="btn-row">
+        <button class="btn" onclick="syncGmailNow()">Sync Gmail Now</button>
+        <button class="btn outline" onclick="testConnection()">Test Connection</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn soft" onclick="saveSettings(); alert('Settings saved.');">Save Settings</button>
+        <button class="btn danger" onclick="clearSyncLink()">Clear Link</button>
+      </div>
+
+      <div style="margin-top:12px;">
+        <div class="label" style="margin-bottom:4px;">Gmail filter hint (label as ExpenseAlerts):</div>
+        <div class="hint-box">from:(alerts@hdfcbank.bank.in OR hdfcbank.net OR hdfcbank.com OR icicibank.com OR sbi.co.in OR axisbank.com OR kotak.com) ("debited" OR "credited" OR "spent" OR "Transaction" OR "UPI" OR "Credit Card" OR "Payment" OR "statement" OR "bill")</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label" style="margin-bottom:8px;">Data Backup</div>
+      <div class="btn-row">
+        <button class="btn outline" onclick="exportBackup()">Export JSON</button>
+        <button class="btn danger" onclick="resetAllData()">Reset Data</button>
+      </div>
+    </div>
+  </main>
+
+  <nav>
+    <button class="active" onclick="switchTab('dashboard', this)"><span>📊</span>Dashboard</button>
+    <button onclick="switchTab('ledger', this)"><span>📒</span>Ledger</button>
+    <button onclick="switchTab('bills', this)"><span>🧾</span>Bills</button>
+    <button onclick="switchTab('settings', this)"><span>⚙️</span>Settings</button>
+  </nav>
+
+  <!-- ADD TRANSACTION MODAL -->
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:8px;">
+        <strong style="font-size:1.05rem;">Add Entry</strong>
+        <button class="btn outline" style="padding:4px 10px;" onclick="closeModal('addModal')">✕</button>
+      </div>
+      <label class="field">Type</label>
+      <select id="txType">
+        <option value="expense">Expense</option>
+        <option value="income">Income / Salary</option>
+      </select>
+      <label class="field">Account</label>
+      <select id="txAccount">
+        <option value="bank">Bank / GPay</option>
+        <option value="credit">Credit Card</option>
+        <option value="cash">Cash in Hand</option>
+      </select>
+      <label class="field">Amount (₹)</label>
+      <input type="number" id="txAmount" step="0.01" placeholder="e.g. 1419.45" />
+      <label class="field">Description</label>
+      <input type="text" id="txDesc" placeholder="e.g. Swiggy, Salary, Metro" />
+      <label class="field">Date</label>
+      <input type="date" id="txDate" />
+      <label class="field">Card Last 4 (optional)</label>
+      <input type="text" id="txCardLast4" maxlength="4" placeholder="e.g. 1234" />
+      <button class="btn" style="width:100%;" onclick="saveTransaction()">Save Entry</button>
+    </div>
+  </div>
+
+  <!-- PAY BILL MODAL -->
+  <div class="modal-backdrop" id="payBillModal">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:8px;">
+        <strong style="font-size:1.05rem;">Pay Credit Card Bill</strong>
+        <button class="btn outline" style="padding:4px 10px;" onclick="closeModal('payBillModal')">✕</button>
+      </div>
+      <div class="sub" style="margin-bottom:8px;">Records a Bank → Card transfer (reduces Bank & Credit Card Due without double-counting Total Spent).</div>
+      <label class="field">Amount (₹)</label>
+      <input type="number" id="billPayAmount" step="0.01" />
+      <label class="field">Date</label>
+      <input type="date" id="billPayDate" />
+      <button class="btn" style="width:100%;" onclick="submitPayBill()">Record Payment</button>
+    </div>
+  </div>
+
+  <!-- OPENING BALANCE MODAL -->
+  <div class="modal-backdrop" id="openingModal">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:8px;">
+        <strong style="font-size:1.05rem;">Opening Balances</strong>
+        <button class="btn outline" style="padding:4px 10px;" onclick="closeModal('openingModal')">✕</button>
+      </div>
+      <label class="field">Bank Opening Balance (₹)</label>
+      <input type="number" id="openBankInput" step="0.01" />
+      <label class="field">Cash Opening Balance (₹)</label>
+      <input type="number" id="openCashInput" step="0.01" />
+      <button class="btn" style="width:100%;" onclick="saveOpenings()">Update Opening Balances</button>
+    </div>
+  </div>
+
+  <!-- ATM / MOVE MODAL -->
+  <div class="modal-backdrop" id="atmModal">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:8px;">
+        <strong style="font-size:1.05rem;">ATM Withdrawal (Bank → Cash)</strong>
+        <button class="btn outline" style="padding:4px 10px;" onclick="closeModal('atmModal')">✕</button>
+      </div>
+      <label class="field">Amount (₹)</label>
+      <input type="number" id="atmAmount" step="0.01" />
+      <button class="btn" style="width:100%;" onclick="submitAtm()">Move to Cash</button>
+    </div>
+  </div>
+
+  <!-- PASTE SMS MODAL -->
+  <div class="modal-backdrop" id="smsModal">
+    <div class="modal">
+      <div class="row-between" style="margin-bottom:8px;">
+        <strong style="font-size:1.05rem;">Paste Bank / Card SMS</strong>
+        <button class="btn outline" style="padding:4px 10px;" onclick="closeModal('smsModal')">✕</button>
+      </div>
+      <textarea id="smsText" rows="5" placeholder="Paste HDFC/ICICI/UPI/Card SMS here..."></textarea>
+      <button class="btn" style="width:100%;" onclick="parseAndAddSms()">Parse & Add</button>
+    </div>
+  </div>
+
+  <script>
+    const STORE_KEY = 'expense_tracker_v82';
+    const DEFAULT_STATE = {
+      openingBank: 0,
+      openingCash: 0,
+      cycleOffset: 0,
+      transactions: [],
+      transfers: [],
+      settings: {
+        gasUrl: '',
+        syncToken: '',
+        autoSync: false,
+        includeCardInRemaining: false,
+        lastSync: ''
+      }
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) return { ...DEFAULT_STATE, ...JSON.parse(raw) };
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    }
+
+    function fmt(n) {
+      const val = Number(n || 0);
+      return '₹' + val.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    }
+
+    function getCycleRange(offset = 0) {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth() + offset;
+      const start = new Date(y, m, 31);
+      const end = new Date(y, m + 1, 30);
+      return { start, end };
+    }
+
+    function fmtShortDate(d) {
+      return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    }
+
+    function shiftCycle(dir) {
+      state.cycleOffset += dir;
+      saveState();
+      renderAll();
+    }
+
+    function computeMetrics() {
+      const incomeTotal = state.transactions
+        .filter(t => t.type === 'income')
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+
+      const bankExpenses = state.transactions
+        .filter(t => t.type === 'expense' && t.account === 'bank')
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+
+      const cashExpenses = state.transactions
+        .filter(t => t.type === 'expense' && t.account === 'cash')
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+
+      const cardExpenses = state.transactions
+        .filter(t => t.type === 'expense' && t.account === 'credit')
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+
+      const billedCardExpenses = state.transactions
+        .filter(t => t.type === 'expense' && t.account === 'credit' && t.billed)
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+
+      const unbilledCardExpenses = state.transactions
+        .filter(t => t.type === 'expense' && t.account === 'credit' && !t.billed)
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+
+      const billPaymentsFromBank = state.transfers
+        .filter(tr => tr.fromAccount === 'bank' && tr.toAccount === 'credit')
+        .reduce((s, tr) => s + Number(tr.amount || 0), 0);
+
+      const atmToCash = state.transfers
+        .filter(tr => tr.fromAccount === 'bank' && tr.toAccount === 'cash')
+        .reduce((s, tr) => s + Number(tr.amount || 0), 0);
+
+      const bankBalance = Number(state.openingBank || 0) + incomeTotal - bankExpenses - billPaymentsFromBank - atmToCash;
+      const cashBalance = Number(state.openingCash || 0) + atmToCash - cashExpenses;
+
+      const billedDue = Math.max(0, billedCardExpenses - billPaymentsFromBank);
+      const totalCardDue = Math.max(0, cardExpenses - billPaymentsFromBank);
+
+      // Total Spent includes card expenses for monthly analytics (never double-counted on Pay Bill)
+      const totalSpent = bankExpenses + cashExpenses + cardExpenses;
+
+      // Key fix: Remaining Balance stays strictly Bank + Cash unless user enables the toggle
+      const remainingBalance = state.settings.includeCardInRemaining
+        ? (bankBalance + cashBalance - totalCardDue)
+        : (bankBalance + cashBalance);
+
+      const freeBank = Math.max(0, bankBalance - billedDue);
+      return {
+        incomeTotal, bankExpenses, cashExpenses, cardExpenses,
+        billedDue, unbilledCardExpenses, totalCardDue,
+        bankBalance, cashBalance, totalSpent, remainingBalance, freeBank
+      };
+    }
+
+    function renderAll() {
+      const m = computeMetrics();
+      const { start, end } = getCycleRange(state.cycleOffset);
+      document.getElementById('cycleLabel').textContent = `${fmtShortDate(start)} – ${fmtShortDate(end)}`;
+
+      document.getElementById('totalSpentEl').textContent = fmt(m.totalSpent);
+      const spentPct = m.incomeTotal > 0 ? Math.round((m.totalSpent / m.incomeTotal) * 100) : 0;
+      document.getElementById('spentPctBadge').textContent = `${spentPct}% of salary`;
+
+      document.getElementById('remainingBalanceEl').textContent = fmt(m.remainingBalance);
+      const savedPct = m.incomeTotal > 0 ? Math.max(0, Math.round((m.remainingBalance / m.incomeTotal) * 100)) : 100;
+      document.getElementById('savedPctBadge').textContent = `${savedPct}% saved`;
+      document.getElementById('safeDailySub').textContent = state.settings.includeCardInRemaining
+        ? 'Includes deduction for unbilled card spend'
+        : `Bank + Cash only · ${fmt(m.totalCardDue)} on Card (kept separate)`;
+
+      document.getElementById('bankBalanceEl').textContent = fmt(m.bankBalance);
+      document.getElementById('billReserveEl').textContent = `Bill Reserve (Billed): ${fmt(m.billedDue)}`;
+      document.getElementById('freeBankEl').textContent = `Free: ${fmt(m.freeBank)}`;
+
+      document.getElementById('cardDueEl').textContent = fmt(m.totalCardDue);
+      const cardPct = m.incomeTotal > 0 ? Math.min(100, Math.round((m.totalCardDue / m.incomeTotal) * 100)) : 0;
+      document.getElementById('cardSplitSub').textContent = `Billed ${fmt(m.billedDue)} · Unbilled ${fmt(m.unbilledCardExpenses)} · ${cardPct}%`;
+      document.getElementById('cardBarFill').style.width = `${cardPct}%`;
+
+      document.getElementById('cashBalanceEl').textContent = fmt(m.cashBalance);
+      document.getElementById('cashSub').textContent = `Physical cash · Opening ${fmt(state.openingCash)}`;
+
+      // Ledger list
+      const ledgerEl = document.getElementById('ledgerList');
+      if (!state.transactions.length && !state.transfers.length) {
+        ledgerEl.innerHTML = '<div class="sub">No entries yet. Tap + Add or Sync Gmail Now.</div>';
+      } else {
+        const items = [
+          ...state.transactions.map((t, i) => ({ ...t, _idx: i, _kind: 'tx' })),
+          ...state.transfers.map((tr, i) => ({ ...tr, _idx: i, _kind: 'tr' }))
+        ].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+        ledgerEl.innerHTML = items.map(it => {
+          if (it._kind === 'tr') {
+            return `<div class="tx-item">
+              <div><div class="tx-title">${it.fromAccount === 'bank' && it.toAccount === 'credit' ? 'Credit Card Bill Payment' : 'ATM Withdrawal'}</div>
+              <div class="tx-meta">${it.date || ''} · Transfer</div></div>
+              <div class="tx-amt">${fmt(it.amount)}</div>
+            </div>`;
+          }
+          const cls = it.type === 'income' ? 'income' : (it.account === 'credit' ? 'credit' : 'expense');
+          const sign = it.type === 'income' ? '+' : '-';
+          return `<div class="tx-item">
+            <div><div class="tx-title">${it.description || it.account}</div>
+            <div class="tx-meta">${it.date || ''} · ${it.account}${it.cardLast4 ? ' ••' + it.cardLast4 : ''}${it.account === 'credit' ? (it.billed ? ' · Billed' : ' · Unbilled') : ''}</div></div>
+            <div class="tx-amt ${cls}">${sign}${fmt(it.amount)}</div>
+          </div>`;
+        }).join('');
+      }
+
+      // Bills list
+      const cardListEl = document.getElementById('cardTxList');
+      const cardTxs = state.transactions.filter(t => t.type === 'expense' && t.account === 'credit');
+      if (!cardTxs.length) {
+        cardListEl.innerHTML = '<div class="sub">No credit card spends recorded.</div>';
+      } else {
+        cardListEl.innerHTML = cardTxs.map(t => `<div class="tx-item">
+          <div><div class="tx-title">${t.description || 'Card Spend'}</div>
+          <div class="tx-meta">${t.date || ''}${t.cardLast4 ? ' · ••' + t.cardLast4 : ''} · ${t.billed ? 'Billed' : 'Unbilled'}</div></div>
+          <div class="tx-amt credit">${fmt(t.amount)}</div>
+        </div>`).join('');
+      }
+
+      // Settings values
+      document.getElementById('gasUrl').value = state.settings.gasUrl || '';
+      document.getElementById('syncToken').value = state.settings.syncToken || '';
+      document.getElementById('autoSyncToggle').checked = !!state.settings.autoSync;
+      document.getElementById('includeCardInRemToggle').checked = !!state.settings.includeCardInRemaining;
+      document.getElementById('lastSyncEl').textContent = state.settings.lastSync ? `Last sync: ${state.settings.lastSync}` : 'Last sync: Never';
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('main').forEach(m => m.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function openAddModal() {
+      document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('addModal').classList.add('open');
+    }
+    function openPayBillModal() {
+      document.getElementById('billPayDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('billPayAmount').value = computeMetrics().totalCardDue || '';
+      document.getElementById('payBillModal').classList.add('open');
+    }
+    function openOpeningModal() {
+      document.getElementById('openBankInput').value = state.openingBank || 0;
+      document.getElementById('openCashInput').value = state.openingCash || 0;
+      document.getElementById('openingModal').classList.add('open');
+    }
+    function openAtmModal() { document.getElementById('atmModal').classList.add('open'); }
+    function openSmsModal() { document.getElementById('smsModal').classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function saveTransaction() {
+      const amount = parseFloat(document.getElementById('txAmount').value);
+      if (!amount || amount <= 0) return alert('Enter a valid amount');
+      state.transactions.push({
+        id: 'tx_' + Date.now(),
+        type: document.getElementById('txType').value,
+        account: document.getElementById('txAccount').value,
+        amount,
+        description: document.getElementById('txDesc').value.trim(),
+        date: document.getElementById('txDate').value,
+        cardLast4: document.getElementById('txCardLast4').value.trim(),
+        billed: false
+      });
+      saveState();
+      closeModal('addModal');
+      document.getElementById('txAmount').value = '';
+      document.getElementById('txDesc').value = '';
+      renderAll();
+    }
+
+    function submitPayBill() {
+      const amount = parseFloat(document.getElementById('billPayAmount').value);
+      if (!amount || amount <= 0) return alert('Enter a valid payment amount');
+      state.transfers.push({
+        id: 'tr_' + Date.now(),
+        fromAccount: 'bank',
+        toAccount: 'credit',
+        amount,
+        date: document.getElementById('billPayDate').value
+      });
+      saveState();
+      closeModal('payBillModal');
+      renderAll();
+    }
+
+    function saveOpenings() {
+      state.openingBank = parseFloat(document.getElementById('openBankInput').value) || 0;
+      state.openingCash = parseFloat(document.getElementById('openCashInput').value) || 0;
+      saveState();
+      closeModal('openingModal');
+      renderAll();
+    }
+
+    function submitAtm() {
+      const amount = parseFloat(document.getElementById('atmAmount').value);
+      if (!amount || amount <= 0) return alert('Enter a valid amount');
+      state.transfers.push({
+        id: 'tr_' + Date.now(),
+        fromAccount: 'bank',
+        toAccount: 'cash',
+        amount,
+        date: new Date().toISOString().slice(0, 10)
+      });
+      saveState();
+      closeModal('atmModal');
+      renderAll();
+    }
+
+    function markAllBilled() {
+      state.transactions.forEach(t => { if (t.account === 'credit') t.billed = true; });
+      saveState();
+      renderAll();
+    }
+
+    function parseAndAddSms() {
+      const txt = document.getElementById('smsText').value.trim();
+      if (!txt) return;
+      const amtMatch = txt.match(/(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)/i);
+      if (!amtMatch) return alert('Could not find an amount in that message.');
+      const amount = parseFloat(amtMatch[1].replace(/,/g, ''));
+      const isCard = /credit\s*card|card\s*(?:xx|ending)/i.test(txt);
+      const isCredit = /credited|received/i.test(txt);
+      const last4Match = txt.match(/(?:xx|ending|\*\*)\s*(\d{4})/i);
+      state.transactions.push({
+        id: 'sms_' + Date.now(),
+        type: isCredit ? 'income' : 'expense',
+        account: isCard ? 'credit' : 'bank',
+        amount,
+        description: txt.slice(0, 48),
+        date: new Date().toISOString().slice(0, 10),
+        cardLast4: last4Match ? last4Match[1] : '',
+        billed: false
+      });
+      saveState();
+      document.getElementById('smsText').value = '';
+      closeModal('smsModal');
+      renderAll();
+    }
+
+    function saveSettings() {
+      state.settings.gasUrl = document.getElementById('gasUrl').value.trim();
+      state.settings.syncToken = document.getElementById('syncToken').value.trim();
+      state.settings.autoSync = document.getElementById('autoSyncToggle').checked;
+      state.settings.includeCardInRemaining = document.getElementById('includeCardInRemToggle').checked;
+      saveState();
+    }
+
+    function clearSyncLink() {
+      state.settings.gasUrl = '';
+      state.settings.syncToken = '';
+      saveState();
+      renderAll();
+    }
+
+    async function testConnection() {
+      saveSettings();
+      if (!state.settings.gasUrl || !state.settings.syncToken) return alert('Paste both URL and SYNC_TOKEN first.');
+      try {
+        const res = await fetch(state.settings.gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'ping', token: state.settings.syncToken })
+        });
+        const data = await res.json();
+        alert(data.ok ? 'Connection OK! Sheet is reachable.' : ('Error: ' + (data.error || 'Unknown')));
+      } catch (e) {
+        alert('Connection failed: ' + e.message);
+      }
+    }
+
+    async function syncGmailNow() {
+      saveSettings();
+      if (!state.settings.gasUrl || !state.settings.syncToken) return alert('Paste both URL and SYNC_TOKEN first.');
+      try {
+        const res = await fetch(state.settings.gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'pull', token: state.settings.syncToken })
+        });
+        const data = await res.json();
+        if (!data.ok) return alert('Sync error: ' + (data.error || 'Unknown'));
+        const existingIds = new Set(state.transactions.map(t => t.externalId).filter(Boolean));
+        let added = 0;
+        (data.rows || []).forEach(r => {
+          if (r.externalId && existingIds.has(r.externalId)) return;
+          state.transactions.push({
+            id: 'gm_' + Date.now() + '_' + added,
+            externalId: r.externalId || '',
+            type: r.type || 'expense',
+            account: r.account || 'bank',
+            amount: Number(r.amount || 0),
+            description: r.description || '',
+            date: r.date || new Date().toISOString().slice(0, 10),
+            cardLast4: r.cardLast4 || '',
+            billed: false
+          });
+          added++;
+        });
+        state.settings.lastSync = new Date().toLocaleString('en-IN');
+        saveState();
+        renderAll();
+        alert(`Sync complete. Added ${added} new item(s).`);
+      } catch (e) {
+        alert('Sync failed: ' + e.message);
+      }
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'expense-tracker-backup-v8.2.json';
+      a.click();
+    }
+
+    function resetAllData() {
+      if (!confirm('Clear all local transactions?')) return;
+      localStorage.removeItem(STORE_KEY);
+      state = loadState();
+      renderAll();
+    }
+
+    renderAll();
+    if (state.settings.autoSync && state.settings.gasUrl && state.settings.syncToken) {
+      syncGmailNow();
+    }
+  </script>
+</body>
+</html>
