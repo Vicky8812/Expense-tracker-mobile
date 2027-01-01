@@ -1195,7 +1195,7 @@
 
     /* ====== v8 Multi-Card, Billed/Unbilled, Reserve & EMI Styles ====== */
     .reserve-row {
-      display: flex;
+      display: none !important;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
@@ -2494,7 +2494,7 @@
     'Interest / Dividend': ['interest', 'dividend', 'int pd'],
     'Food': ['food', 'chai', 'tea', 'coffee', 'lunch', 'dinner', 'breakfast', 'tiffin', 'dosa', 'idli', 'biryani', 'swiggy', 'zomato', 'snacks', 'hotel', 'cafe', 'mess', 'parotta', 'juice', 'shawarma', 'pizza', 'burger', 'kfc', 'mcd', 'dominos', 'chowman', 'wok'],
     'Groceries': ['grocery', 'groceries', 'blinkit', 'zepto', 'instamart', 'bigbasket', 'milk', 'eggs', 'egg', 'oats', 'soya', 'vegetables', 'veggies', 'fruits', 'dmart', 'supermarket'],
-    'Travel': ['travel', 'rapido', 'uber', 'ola', 'auto', 'cab', 'metro', 'bmrc', 'bmtc', 'cmrl', 'bus', 'train', 'irctc', 'flight', 'indigo', 'petrol', 'fuel', 'diesel', 'parking', 'redbus', 'toll'],
+    'Travel': ['travel', 'rapido', 'uber', 'ola', 'metro', 'bmrc', 'bmtc', 'cmrl', 'irctc', 'flight', 'indigo', 'petrol', 'fuel', 'diesel', 'parking', 'redbus', 'toll'],
     'Housing & Bills': ['pg', 'rent', 'wifi', 'airtel', 'jio', 'broadband', 'electricity', 'eb', 'bescom', 'water', 'gas', 'recharge', 'mobile', 'bill', 'maintenance'],
     'Shopping': ['amazon', 'flipkart', 'myntra', 'ajio', 'clothes', 'shirt', 'shoes', 'shop', 'shopping', 'electronics', 'gadget'],
     'Health': ['medicine', 'pharmacy', 'apollo', 'doctor', 'hospital', 'clinic', 'health', 'gym', 'protein', 'whey', 'lab', 'test'],
@@ -3312,21 +3312,30 @@
 
   /* ---------------- Natural Language Quick-Add Parser ---------------- */
   function detectCategory(text, type) {
-    const low = ' ' + String(text || '').toLowerCase() + ' ';
+    const cleaned = String(text || '')
+      .toLowerCase()
+      .replace(/\b(vpa|ref|refno|txn|upi|imps|neft|rtgs|avl|bal|a\/c|ac|hdfc|icici|sbi|axis|kotak)\b/g, ' ')
+      .replace(/[a-z0-9._-]+@[a-z0-9.-]+/g, ' ');
+    const low = ' ' + cleaned + ' ';
     const preferredOrder = type === 'income' ? INCOME_CATEGORIES : [...EXPENSE_CATEGORIES];
+    // First pass: high-signal merchant/brand/explicit keywords
     for (const cat of preferredOrder) {
       const kws = state.rules[cat] || [];
       for (const kw of kws) {
         if (!kw) continue;
-        const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const re = kw.includes(' ') ? new RegExp(escaped, 'i') : new RegExp(`\\b${escaped}\\b`, 'i');
+        const k = String(kw).toLowerCase().trim();
+        if (cat === 'Travel' && (k === 'bus' || k === 'train' || k === 'auto' || k === 'cab')) continue;
+        const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const re = k.includes(' ') ? new RegExp(escaped, 'i') : new RegExp(`\\b${escaped}\\b`, 'i');
         if (re.test(low)) return cat;
       }
     }
-    // Check cross-rules if user put a keyword like "salary" without explicit type
+    // Second pass: allow short travel words only when paired with travel context
+    if (type !== 'income' && /\b(ticket|irctc|redbus|rapido|uber|ola|metro|bmrc|bmtc|cmrl|flight|indigo|petrol|fuel|parking|toll|station|booking)\b/i.test(low)) {
+      return 'Travel';
+    }
     return type === 'income' ? 'Other Income' : 'Transfer / Other';
   }
-
   function detectTypeFromText(text) {
     const low = String(text || '').toLowerCase();
     for (const cat of INCOME_CATEGORIES) {
@@ -6734,7 +6743,10 @@
           cardId = hit.card.id;
           unmatchedLast4 = Boolean(r.cardLast4 && !hit.matched);
         }
-        const norm = normalizeTx({ ...r, id: undefined, source: 'gmail', cardId, cardLast4: r.cardLast4 || '' });
+        const sheetCat = String(r.category || '').trim();
+        const inferredCat = detectCategory(`${r.note || ''} ${r.rawSnippet || ''}`, r.type || 'expense');
+        const finalCat = (sheetCat && sheetCat !== 'Travel' && sheetCat !== 'Transfer / Other') ? sheetCat : (inferredCat || sheetCat || 'Transfer / Other');
+        const norm = normalizeTx({ ...r, id: undefined, category: finalCat, source: 'gmail', cardId, cardLast4: r.cardLast4 || '' });
         if (!norm) continue;
         const isDup = findFuzzyDuplicate(norm);
         fresh.push({ ...norm, unmatchedLast4, isDuplicate: isDup, selected: !isDup });
